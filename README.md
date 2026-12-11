@@ -1,5 +1,7 @@
 # c3dat — Construct 3 资源包（assets.dat）工具箱
 
+[**English**](README.en.md)
+
 通用 Construct 3 资源包拆包 / 打包 / 替换 / 校验工具。自动识别头部字段、目录条目布局、
 blob 段总长度字段，不依赖某个具体游戏。**同一份代码，既能命令行用，也能直接双击打开图形界面。**
 

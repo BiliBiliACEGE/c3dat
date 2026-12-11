@@ -1,5 +1,7 @@
 # c3dat — Construct 3 Asset Pack (assets.dat) Toolkit
 
+[**简体中文**](README.md)
+
 A general-purpose tool for unpacking, packing, replacing and verifying Construct 3
 asset packs (`assets.dat`). It auto-detects the header fields, directory-entry layout
 and blob-segment total-length field, so it works with any game exported via the
