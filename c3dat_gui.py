@@ -35,7 +35,7 @@ from PySide6.QtWidgets import (
 import c3dat as core
 from c3dat import BundleError, CommandResult
 
-APP_VERSION = "2.0"
+APP_VERSION = core.APP_VERSION
 
 
 def icon_path() -> Path | None:

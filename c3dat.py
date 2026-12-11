@@ -61,6 +61,7 @@ STUB_BYTES = 8                          # 基准样本里每个 payload 只放�
 
 APP_NAME = "c3dat"
 APP_TITLE = "Construct 3 资源包工具"
+APP_VERSION = "1.0"
 
 
 def fmt_bytes(n: int | None) -> str:
@@ -895,7 +896,7 @@ def probe_remote_version(timeout: float = 5.0, start: int | None = None,
     import urllib.error
     import urllib.request
 
-    ua = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) c3dat/" + "2.0"}
+    ua = {"User-Agent": f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) c3dat/{APP_VERSION}"}
 
     def ok(n: int) -> bool:
         req = urllib.request.Request(f"{REMOTE_BASE}{n}/main.js", method="HEAD", headers=ua)

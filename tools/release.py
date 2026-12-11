@@ -16,7 +16,7 @@ if not TOKEN:
     print("请先设置环境变量 GITHUB_TOKEN（GitHub repo 权限的 token）")
     sys.exit(1)
 REPO = os.environ.get("GITHUB_REPO", "BiliBiliACEGE/c3dat")
-TAG = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("GITHUB_TAG", "v2.0.0")
+TAG = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("GITHUB_TAG", "v1.0.0")
 
 
 def api(method, path, data=None, raw=None, ctype="application/json"):
@@ -45,9 +45,9 @@ def main():
     print("创建 Release ...")
     status, rel = api("POST", "releases", data={
         "tag_name": TAG,
-        "name": "c3dat v2.0.0",
+        "name": f"c3dat {TAG}",
         "body": (
-            "## c3dat v2.0.0\n\n"
+            f"## c3dat {TAG}\n\n"
             "通用 Construct 3 资源包（assets.dat）拆包 / 打包 / 替换 / 校验工具。\n"
             "**同一份代码，既能命令行用，也能直接双击打开图形界面。**\n\n"
             "### 功能\n"
