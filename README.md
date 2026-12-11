@@ -110,6 +110,17 @@ python test/test_updata.py       # updata 的 OK / WARN / FAIL 分支
 `test_alignment.py` 会拿同样的参数同时跑 `core_*` 和 CLI 子进程，断言文本、JSON、产物字节完全一致；
 所有测试使用 `test/assets.dat`（256 MB 真实包），跑完自动清理临时文件。
 
+## 发布 Release
+
+```bash
+# 设置 repo 权限的 token，然后：
+export GITHUB_TOKEN=<your-token>
+python tools/release.py v2.0.0        # 创建 Release 并上传 dist/c3dat.exe
+```
+
+`tools/release.py` 通过 GitHub API 创建 Release（tag 不存在时自动创建）并上传打包好的 exe。
+也可以手动用 `gh release create v2.0.0 --repo <owner>/<repo> --artifact dist/c3dat.exe`。
+
 ## 设计要点
 
 * 目录条目里大小通常存两份（`size` / `size2`），打包时同时更新；两者不等（压缩包）时默认保留
