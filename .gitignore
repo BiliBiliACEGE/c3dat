@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# 测试临时产物
+test/_gui_out/
+test/_gui_out2/
+test/_align/
+test/_gui_full/
+test/_gui_extract/
+test/_new_index.html
+test/rep_cli.dat
+test/_gui_packed.dat
+test/_gui_replaced.dat
+test/_shot_*.png
+test/_check_*.py
+
+# 大型测试样本（256 MB，超过 GitHub 100 MB 上限，需自行放入 test/ 目录）
+test/assets.dat
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
