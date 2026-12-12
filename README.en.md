@@ -89,6 +89,13 @@ python c3dat.py updata --remote --baseline-version 506
 python c3dat.py make-fixture new_assets.dat
 ```
 
+Command-line output leads with the **exact byte count**, followed by the unit value:
+
+```
+文件      : assets.dat  (256,416,147 字节，244.54 MB)
+最大条目  : images/shared-0-sheet1.webp (4,502,618 字节，4.29 MB)
+```
+
 ## Format compatibility check (updata)
 
 Implements the recommendations in `检查格式变化.txt`, with three outcome levels:
@@ -106,6 +113,25 @@ some environments), falling back to HEAD probing when that fails. The probe resu
 identical to a real pack, while each entry's payload is truncated to 8 bytes (the entry
 names / order / prefix bytes recorded by `build_manifest` are real), so layout changes,
 entry additions/removals and warning changes are all caught while keeping the repo small.
+
+## Size display notes
+
+Sizes are shown in **binary units** (1 KB = 1024 bytes, 1 MB = 1024 KB), with two decimal places.
+
+This uses the **same base as Windows Explorer**; the only difference is rounding:
+
+| Same file (123,415 bytes) | Display |
+| --- | --- |
+| Windows Explorer list | `120 KB` (truncated) |
+| Windows Properties → Details | `121 KB` (rounded) |
+| **This tool (GUI / CLI)** | **`120.52 KB`** (two decimals) |
+
+All three use the same conversion rule, and the **exact byte count is always identical**.
+Windows itself shows different values in its list and properties columns; this tool simply
+keeps more precision. When verifying a size, use the **exact byte count** in file properties.
+
+> Note: the table's "Size" column shows the human-readable value (handy for comparing
+> magnitudes). For exact byte counts, use the command-line output or file properties.
 
 ## Design notes
 
