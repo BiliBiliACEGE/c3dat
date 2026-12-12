@@ -218,18 +218,17 @@ class EntryTable(QTableWidget):
         self.setSortingEnabled(False)
         self.setRowCount(len(rows))
         for i, r in enumerate(rows):
-            # 显示带单位的可读大小；排序仍按原始字节数，不受格式化影响
-            vals = [r.name, f"{r.offset:,}", core.fmt_bytes(r.size),
-                    core.fmt_bytes(r.size2), r.sha256 or ""]
+            # 直接显示精确字节数；tooltip 附带单位的可读值，排序仍按原始字节数
+            size2_disp = f"{r.size2:,}" if r.size2 is not None else "-"
+            vals = [r.name, f"{r.offset:,}", f"{r.size:,}", size2_disp, r.sha256 or ""]
             for c, v in enumerate(vals):
                 if c in (1, 2, 3):
                     raw = r.offset if c == 1 else (r.size if c == 2 else (r.size2 if r.size2 is not None else -1))
                     item = SortItem(v, raw)
                     item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
-                    # 带单位值经过舍入，无法反推出精确字节；tooltip 显示真实字节数，悬停即可核对
                     if c in (2, 3):
-                        exact = r.size if c == 2 else (r.size2 if r.size2 is not None else 0)
-                        item.setToolTip(f"{exact:,} 字节")
+                        unit = core.fmt_bytes(r.size if c == 2 else r.size2)
+                        item.setToolTip(unit)
                 else:
                     item = QTableWidgetItem(v)
                 self.setItem(i, c, item)
@@ -427,7 +426,7 @@ class MainWindow(QMainWindow):
     def _selected_size(self) -> None:
         names = self.table.selected_names()
         total = sum(r.size for r in self.table._rows if r.name in set(names))
-        self.sel_label.setText(f"已选 {len(names)} 个，合计 {fmt_size(total)}（{total:,} 字节）" if names else "")
+        self.sel_label.setText(f"已选 {len(names)} 个，合计 {total:,} 字节（{fmt_size(total)}）" if names else "")
 
     def pick_file(self) -> None:
         p, _ = QFileDialog.getOpenFileName(self, "打开资源包", str(Path.home()),
@@ -473,13 +472,13 @@ class MainWindow(QMainWindow):
         self.table.set_entries(core.bundle_rows(b))
         self.entry_count.setText(f"{b.count} 个条目")
         self.log.clear_log()
-        self.log.add(f"解析成功：{b.path}  ({fmt_size(b.file_size)}, {b.count} 个条目)", "ok")
+        self.log.add(f"解析成功：{b.path}  ({b.file_size:,} 字节，{fmt_size(b.file_size)}，{b.count} 个条目)", "ok")
         for w in b.warnings:
             self.log.add(f"警告：{w}", "warn")
         if not b.warnings:
             self.log.add("解析一致性检查全部通过（无 warning）。", "ok")
         self._sync_pages(b)
-        self.status.showMessage(f"{b.path} —— 布局 {b.layout.spec()}，{b.count} 个条目，{fmt_size(b.file_size)}")
+        self.status.showMessage(f"{b.path} —— 布局 {b.layout.spec()}，{b.count} 个条目，{b.file_size:,} 字节")
 
     def _sync_pages(self, b: core.Bundle) -> None:
         self.unpack_from.set_path(b.path)
@@ -512,9 +511,9 @@ class MainWindow(QMainWindow):
             f"来源      : {manifest.get('source')}",
             f"条目      : {len(rows)}  count={manifest.get('count')}",
             f"条目布局  : {','.join(str(x) for x in (manifest.get('layout') or []))}",
-            f"原始大小  : {fmt_size(manifest.get('file_size'))}（{manifest.get('file_size')} 字节）",
-            f"payload   : 起点 {manifest.get('base')}，记录总长 {fmt_size(manifest.get('blob_total'))}"
-            f"（{manifest.get('blob_total')} 字节）",
+            f"原始大小  : {manifest.get('file_size'):,} 字节（{fmt_size(manifest.get('file_size'))}）",
+            f"payload   : 起点 {manifest.get('base')}，记录总长 {manifest.get('blob_total'):,} 字节"
+            f"（{fmt_size(manifest.get('blob_total'))}）",
         ]
         for w in manifest.get("warnings") or []:
             lines.append(f"警告      : {w}")
@@ -673,7 +672,7 @@ class MainWindow(QMainWindow):
         m = res.data.get("manifest") or {}
         out = res.data["out"]
         self.unpack_log.add(f"完成：{out / 'manifest.json'}", "ok")
-        self.unpack_log.add(f"解出 {len(m.get('entries', []))} 个文件，payload {fmt_size(m.get('blob_total'))}（{m.get('blob_total')} 字节）", "ok")
+        self.unpack_log.add(f"解出 {len(m.get('entries', []))} 个文件，payload {m.get('blob_total'):,} 字节（{fmt_size(m.get('blob_total'))}）", "ok")
         for w in m.get("warnings", []):
             self.unpack_log.add(f"警告：{w}", "warn")
         self.status.showMessage(f"拆包完成：{out}")
@@ -734,8 +733,8 @@ class MainWindow(QMainWindow):
 
     def _pack_done(self, res: CommandResult) -> None:
         b: core.Bundle = res.data["bundle"]
-        self.pack_log.add(f"完成：{res.data['out']}  ({fmt_size(b.file_size)}，{b.file_size} 字节, "
-                          f"{b.count} 个条目, payload {fmt_size(b.payload_total())}，{b.payload_total()} 字节)", "ok")
+        self.pack_log.add(f"完成：{res.data['out']}  ({b.file_size:,} 字节，{fmt_size(b.file_size)}, "
+                          f"{b.count} 个条目, payload {b.payload_total():,} 字节，{fmt_size(b.payload_total())})", "ok")
         for m in res.messages:
             self.pack_log.add(m, "warn" if m.startswith("提示") else "info")
         if "verify_text" in res.data:
@@ -901,7 +900,7 @@ class MainWindow(QMainWindow):
 
     def _replace_done(self, res: CommandResult) -> None:
         b: core.Bundle = res.data["bundle"]
-        self.replace_log.add(f"完成：{res.data['out']}  ({fmt_size(b.file_size)}，{b.file_size} 字节)", "ok")
+        self.replace_log.add(f"完成：{res.data['out']}  ({b.file_size:,} 字节，{fmt_size(b.file_size)})", "ok")
         for m in res.messages:
             self.replace_log.add(m, "info")
         if "verify_text" in res.data:

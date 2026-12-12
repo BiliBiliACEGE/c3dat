@@ -61,7 +61,7 @@ STUB_BYTES = 8                          # 基准样本里每个 payload 只放�
 
 APP_NAME = "c3dat"
 APP_TITLE = "Construct 3 资源包工具"
-APP_VERSION = "1.0"
+APP_VERSION = "1.0.1"
 
 
 def fmt_bytes(n: int | None) -> str:
@@ -632,12 +632,12 @@ class VerifyReport:
             for n in self.only_b[:10]:
                 out.append(f"   只在 B: {n}")
         out.append(f"A: {self.a.path}  条目 {len(self.a.entries)}  "
-                   f"payload {fmt_bytes(self.a.payload_total())}（{self.a.payload_total()} 字节）")
+                   f"payload {self.a.payload_total():,} 字节（{fmt_bytes(self.a.payload_total())}）")
         out.append(f"B: {self.b.path}  条目 {len(self.b.entries)}  "
-                   f"payload {fmt_bytes(self.b.payload_total())}（{self.b.payload_total()} 字节）")
+                   f"payload {self.b.payload_total():,} 字节（{fmt_bytes(self.b.payload_total())}）")
         out.append(f"变化条目 {len(self.changed)}" + ("（含内容变化）" if self.do_hash else "（仅比较大小）"))
         for name, sa, sb in self.changed[:limit]:
-            out.append(f"   {name:32s} {fmt_bytes(sa)} -> {fmt_bytes(sb)}（{sa} -> {sb} 字节）")
+            out.append(f"   {name:32s} {sa:,} -> {sb:,} 字节（{fmt_bytes(sa)} -> {fmt_bytes(sb)}）")
         if len(self.changed) > limit:
             out.append(f"   ... 还有 {len(self.changed) - limit} 个")
         return out
@@ -718,22 +718,22 @@ def file_sha256(path: Path) -> str:
 def info_text(b: Bundle) -> list[str]:
     """info 子命令的人类可读输出（除 JSON 分支以外的全部内容）。"""
     out = [
-        f"文件      : {b.path}  ({fmt_bytes(b.file_size)}，{b.file_size} 字节)",
+        f"文件      : {b.path}  ({b.file_size:,} 字节，{fmt_bytes(b.file_size)})",
         f"头部      : {b.head[:4]!r}  目录标记偏移 {b.dir_len_off - 4}",
-        f"目录      : dir_len={b.dir_len}  count={b.count}  条目区 {fmt_bytes(len(b.directory))}",
+        f"目录      : dir_len={b.dir_len}  count={b.count}  条目区 {len(b.directory):,} 字节（{fmt_bytes(len(b.directory))}）",
         f"条目布局  : {b.layout.label()}",
-        f"blob 段   : {len(b.blob_header)} 字节, 记录总长={fmt_bytes(b.blob_total)}（{b.blob_total} 字节）",
-        f"payload   : 起点 {b.base}, 合计 {fmt_bytes(b.payload_total())}（{b.payload_total()} 字节，"
-        f"文件尾剩余 {fmt_bytes(b.file_size - b.base - b.payload_total())}）",
+        f"blob 段   : {len(b.blob_header)} 字节, 记录总长={b.blob_total:,} 字节（{fmt_bytes(b.blob_total)}）",
+        f"payload   : 起点 {b.base}, 合计 {b.payload_total():,} 字节（{fmt_bytes(b.payload_total())}），"
+        f"文件尾剩余 {b.file_size - b.base - b.payload_total():,} 字节（{fmt_bytes(b.file_size - b.base - b.payload_total())}）",
     ]
     dups = sum(1 for e in b.entries if e.size2 == e.size)
     out.append(f"大小字段  : {dups}/{len(b.entries)} 个条目 size==size2")
     if b.entries:
         biggest = max(b.entries, key=lambda e: e.size)
-        out.append(f"最大条目  : {biggest.name} ({fmt_bytes(biggest.size)}，{biggest.size} 字节)")
+        out.append(f"最大条目  : {biggest.name} ({biggest.size:,} 字节，{fmt_bytes(biggest.size)})")
         out.append("前 5 个   :")
         for e in b.entries[:5]:
-            out.append(f"   {e.name:40s} off={e.offset:<12d} size={fmt_bytes(e.size)}（{e.size} 字节）")
+            out.append(f"   {e.name:40s} off={e.offset:<12d} size={e.size:,} 字节（{fmt_bytes(e.size)}）")
     for w in b.warnings:
         out.append(f"警告      : {w}")
     return out
@@ -1114,8 +1114,8 @@ def cmd_pack(args) -> int:
         print(f"错误：{res.messages[0]}", file=sys.stderr)
         return 2
     bundle: Bundle = res.data["bundle"]
-    print(f"完成：{args.out}  ({fmt_bytes(bundle.file_size)}，{bundle.file_size} 字节, "
-          f"{bundle.count} 个条目, payload {fmt_bytes(bundle.payload_total())}，{bundle.payload_total()} 字节)")
+    print(f"完成：{args.out}  ({bundle.file_size:,} 字节，{fmt_bytes(bundle.file_size)}, "
+          f"{bundle.count} 个条目, payload {bundle.payload_total():,} 字节，{fmt_bytes(bundle.payload_total())})")
     for m in res.messages:
         print(m)
     if "verify_text" in res.data:
@@ -1132,7 +1132,7 @@ def cmd_replace(args) -> int:
         print(f"错误：{res.messages[0]}", file=sys.stderr)
         return 2
     bundle: Bundle = res.data["bundle"]
-    print(f"完成：{args.out}  ({bundle.file_size} 字节)")
+    print(f"完成：{args.out}  ({bundle.file_size:,} 字节，{fmt_bytes(bundle.file_size)})")
     for m in res.messages:
         print(m)
     if "verify_text" in res.data:

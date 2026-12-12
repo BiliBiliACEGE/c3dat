@@ -16,7 +16,7 @@ if not TOKEN:
     print("请先设置环境变量 GITHUB_TOKEN（GitHub repo 权限的 token）")
     sys.exit(1)
 REPO = os.environ.get("GITHUB_REPO", "BiliBiliACEGE/c3dat")
-TAG = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("GITHUB_TAG", "v1.0.0")
+TAG = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("GITHUB_TAG", "v1.0.1")
 
 
 def api(method, path, data=None, raw=None, ctype="application/json"):
