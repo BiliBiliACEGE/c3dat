@@ -61,7 +61,7 @@ STUB_BYTES = 8                          # 基准样本里每个 payload 只放�
 
 APP_NAME = "c3dat"
 APP_TITLE = "Construct 3 资源包工具"
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 
 
 def fmt_bytes(n: int | None) -> str:
