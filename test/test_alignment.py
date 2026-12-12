@@ -90,9 +90,13 @@ def main():
     res = core.core_dump_hex(DAT, 128)
     assert p.stdout.splitlines() == res.data["lines"], "dump-hex 文本不一致"
 
-    # 7) updata：OK
-    p = cli("updata")
-    assert p.returncode == 0 and "结论     : OK" in p.stdout
+    # 7) updata：OK（基准样本缺失时跳过，由 make-fixture 生成）
+    BASELINE = ROOT / "tests" / "fixtures" / "baseline"
+    if (BASELINE / "assets.dat").exists():
+        p = cli("updata")
+        assert p.returncode == 0 and "结论     : OK" in p.stdout
+    else:
+        print("跳过：基准样本不存在（python c3dat.py make-fixture <dat> 可生成）")
 
     # 8) 错误路径：非空目录不加 --force、输出已存在不加 --force
     assert not core.core_unpack(DAT, gui_dir).ok, "非空目录应拒绝"

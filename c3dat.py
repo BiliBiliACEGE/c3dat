@@ -733,7 +733,7 @@ def info_text(b: Bundle) -> list[str]:
         out.append(f"最大条目  : {biggest.name} ({fmt_bytes(biggest.size)}，{biggest.size} 字节)")
         out.append("前 5 个   :")
         for e in b.entries[:5]:
-            out.append(f"   {e.name:40s} off={e.offset:<12d} size={fmt_bytes(e.size)}")
+            out.append(f"   {e.name:40s} off={e.offset:<12d} size={fmt_bytes(e.size)}（{e.size} 字节）")
     for w in b.warnings:
         out.append(f"警告      : {w}")
     return out

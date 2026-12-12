@@ -26,6 +26,9 @@ test/_check_*.py
 # 大型测试样本（256 MB，超过 GitHub 100 MB 上限，需自行放入 test/ 目录）
 test/assets.dat
 
+# 格式基准样本（本地生成，由 c3dat.py make-fixture 重建，不入库）
+tests/fixtures/baseline/
+
 # 编辑器 / 系统
 .vscode/
 .idea/

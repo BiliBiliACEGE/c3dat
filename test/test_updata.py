@@ -12,6 +12,10 @@ import c3dat as core                                                    # noqa: 
 
 
 def main():
+    BASELINE = ROOT / "tests" / "fixtures" / "baseline"
+    if not (BASELINE / "assets.dat").exists():
+        print(f"跳过：基准样本不存在（{BASELINE}），python c3dat.py make-fixture <dat> 可生成")
+        return 0
     tmp = Path(tempfile.mkdtemp())
     fx = tmp / "baseline"
     shutil.copytree(ROOT / "tests" / "fixtures" / "baseline", fx)

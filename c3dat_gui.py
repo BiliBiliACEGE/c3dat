@@ -226,6 +226,10 @@ class EntryTable(QTableWidget):
                     raw = r.offset if c == 1 else (r.size if c == 2 else (r.size2 if r.size2 is not None else -1))
                     item = SortItem(v, raw)
                     item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                    # 带单位值经过舍入，无法反推出精确字节；tooltip 显示真实字节数，悬停即可核对
+                    if c in (2, 3):
+                        exact = r.size if c == 2 else (r.size2 if r.size2 is not None else 0)
+                        item.setToolTip(f"{exact:,} 字节")
                 else:
                     item = QTableWidgetItem(v)
                 self.setItem(i, c, item)
@@ -669,7 +673,7 @@ class MainWindow(QMainWindow):
         m = res.data.get("manifest") or {}
         out = res.data["out"]
         self.unpack_log.add(f"完成：{out / 'manifest.json'}", "ok")
-        self.unpack_log.add(f"解出 {len(m.get('entries', []))} 个文件，payload {fmt_size(m.get('blob_total'))}", "ok")
+        self.unpack_log.add(f"解出 {len(m.get('entries', []))} 个文件，payload {fmt_size(m.get('blob_total'))}（{m.get('blob_total')} 字节）", "ok")
         for w in m.get("warnings", []):
             self.unpack_log.add(f"警告：{w}", "warn")
         self.status.showMessage(f"拆包完成：{out}")
