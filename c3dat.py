@@ -728,6 +728,7 @@ def info_text(b: Bundle) -> list[str]:
     ]
     dups = sum(1 for e in b.entries if e.size2 == e.size)
     out.append(f"大小字段  : {dups}/{len(b.entries)} 个条目 size==size2")
+    out.append("大小说明  : 大小=条目大小；size2=条目里存的第二份大小，正常包两者相同，压缩包可能不同")
     if b.entries:
         biggest = max(b.entries, key=lambda e: e.size)
         out.append(f"最大条目  : {biggest.name} ({biggest.size:,} 字节，{fmt_bytes(biggest.size)})")
