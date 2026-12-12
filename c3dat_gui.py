@@ -27,9 +27,9 @@ from PySide6.QtGui import QAction, QDesktopServices, QFont, QGuiApplication, QIc
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
     QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-    QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QSpinBox,
-    QSplitter, QStyle, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton,
-    QVBoxLayout, QWidget,
+    QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QStyledItemDelegate,
+    QSpinBox, QSplitter, QStyle, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton,
+    QToolTip, QVBoxLayout, QWidget,
 )
 
 import c3dat as core
@@ -191,6 +191,21 @@ class SortItem(QTableWidgetItem):
         return self.data(Qt.UserRole) < other.data(Qt.UserRole)
 
 
+class HeaderTipDelegate(QStyledItemDelegate):
+    """给表头每一列显示 tooltip（这个 PySide6 版本的 QHeaderView 没有按列 tooltip 接口）。"""
+
+    def __init__(self, tips: dict[int, str], parent=None):
+        super().__init__(parent)
+        self._tips = tips
+
+    def helpEvent(self, event, index, column, parent):         # noqa: N802
+        tip = self._tips.get(column)
+        if tip:
+            QToolTip.showText(event.globalPos(), tip)
+            return True
+        return super().helpEvent(event, index, column, parent)
+
+
 class EntryTable(QTableWidget):
     """条目表：名字 / 偏移 / 大小 / size2 / 哈希。"""
 
@@ -199,6 +214,15 @@ class EntryTable(QTableWidget):
     def __init__(self, parent=None):
         super().__init__(0, len(self.HEADERS), parent)
         self.setHorizontalHeaderLabels(self.HEADERS)
+        # 表头 tooltip：解释各列含义（用委托实现，兼容无按列 tooltip 接口的 QHeaderView）
+        hdr_tips = {
+            0: "条目在包内的路径",
+            1: "payload 内的偏移（字节）",
+            2: "条目大小（字节，精确值）",
+            3: "第二份大小字段：正常包与“大小”相同，压缩包可能不同",
+            4: "条目内容的 SHA-256（点“计算所选哈希”生成）",
+        }
+        self.horizontalHeader().setItemDelegate(HeaderTipDelegate(hdr_tips))
         self.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -409,6 +433,11 @@ class MainWindow(QMainWindow):
         fr.addWidget(btn_hash)
         fr.addWidget(btn_save)
         rl.addLayout(fr)
+        self.entry_hint = QLabel(
+            "大小 = 条目记录的大小（精确字节）；size2 = 条目里存的第二份大小，"
+            "正常包与「大小」相同，压缩包可能不同。悬停表头可查看各列说明。")
+        self.entry_hint.setStyleSheet("color: #6b7280; font-size: 11px;")
+        self.entry_hint.setWordWrap(True)
         self.table = EntryTable()
         self.table.itemSelectionChanged.connect(self._selected_size)
         rl.addWidget(self.table, 1)
