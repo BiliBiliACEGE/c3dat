@@ -22,12 +22,12 @@ import os
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt, QThread, QUrl, Signal
-from PySide6.QtGui import QAction, QDesktopServices, QFont, QGuiApplication, QIcon, QKeySequence
+from PySide6.QtCore import QEvent, QObject, QSettings, QTimer, Qt, QThread, QUrl, Signal
+from PySide6.QtGui import QAction, QCursor, QDesktopServices, QFont, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
     QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-    QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QStyledItemDelegate,
+    QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton,
     QSpinBox, QSplitter, QStyle, QTableWidget, QTableWidgetItem, QTabWidget, QToolButton,
     QToolTip, QVBoxLayout, QWidget,
 )
@@ -191,19 +191,52 @@ class SortItem(QTableWidgetItem):
         return self.data(Qt.UserRole) < other.data(Qt.UserRole)
 
 
-class HeaderTipDelegate(QStyledItemDelegate):
-    """给表头每一列显示 tooltip（这个 PySide6 版本的 QHeaderView 没有按列 tooltip 接口）。"""
+class HeaderTipFilter(QObject):
+    """给表头每一列显示 tooltip。
 
-    def __init__(self, tips: dict[int, str], parent=None):
-        super().__init__(parent)
+    这个 PySide6 版本的 QHeaderView 没有按列 tooltip 接口，QHelpEvent 的 Help
+    类型也未暴露，悬停的 help 事件无法可靠构造/匹配。改为在表头 viewport 上
+    截获鼠标移动事件，悬停 300ms 后按所在列显示 tooltip，离开时隐藏。
+    """
+
+    DELAY = 300  # 悬停多久后显示 tooltip（毫秒）
+
+    def __init__(self, header: QHeaderView, tips: dict[int, str]):
+        super().__init__(header)
+        self._header = header
         self._tips = tips
+        self._col = -1
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(self.DELAY)
+        self._timer.timeout.connect(self._show_tip)
+        header.viewport().installEventFilter(self)
 
-    def helpEvent(self, event, index, column, parent):         # noqa: N802
-        tip = self._tips.get(column)
+    def eventFilter(self, obj, event):                                  # noqa: N802
+        if event.type() == QEvent.Type.MouseMove:
+            col = self._header.logicalIndexAt(event.pos())
+            tip = self._tips.get(col)
+            if tip:
+                if col != self._col:
+                    QToolTip.hideText()
+                    self._col = col
+                self._timer.start()
+            else:
+                self._timer.stop()
+                QToolTip.hideText()
+                self._col = -1
+            return False
+        if event.type() == QEvent.Type.Leave:
+            self._timer.stop()
+            QToolTip.hideText()
+            self._col = -1
+            return False
+        return super().eventFilter(obj, event)
+
+    def _show_tip(self) -> None:
+        tip = self._tips.get(self._col)
         if tip:
-            QToolTip.showText(event.globalPos(), tip)
-            return True
-        return super().helpEvent(event, index, column, parent)
+            QToolTip.showText(QCursor.pos(), tip)
 
 
 class EntryTable(QTableWidget):
@@ -214,7 +247,7 @@ class EntryTable(QTableWidget):
     def __init__(self, parent=None):
         super().__init__(0, len(self.HEADERS), parent)
         self.setHorizontalHeaderLabels(self.HEADERS)
-        # 表头 tooltip：解释各列含义（用委托实现，兼容无按列 tooltip 接口的 QHeaderView）
+        # 表头 tooltip：解释各列含义（用事件过滤器实现，可靠截获悬停的 Help 事件）
         hdr_tips = {
             0: "条目在包内的路径",
             1: "payload 内的偏移（字节）",
@@ -222,7 +255,7 @@ class EntryTable(QTableWidget):
             3: "第二份大小字段：正常包与“大小”相同，压缩包可能不同",
             4: "条目内容的 SHA-256（点“计算所选哈希”生成）",
         }
-        self.horizontalHeader().setItemDelegate(HeaderTipDelegate(hdr_tips))
+        self._header_tip_filter = HeaderTipFilter(self.horizontalHeader(), hdr_tips)
         self.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -438,6 +471,7 @@ class MainWindow(QMainWindow):
             "正常包与「大小」相同，压缩包可能不同。悬停表头可查看各列说明。")
         self.entry_hint.setStyleSheet("color: #6b7280; font-size: 11px;")
         self.entry_hint.setWordWrap(True)
+        rl.addWidget(self.entry_hint)
         self.table = EntryTable()
         self.table.itemSelectionChanged.connect(self._selected_size)
         rl.addWidget(self.table, 1)
